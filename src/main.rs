@@ -7,9 +7,19 @@ fn main() {
         io::stdout().flush().unwrap();
         let mut input = String::new();
         io::stdin().read_line(&mut input).unwrap();
-        if input.trim() == "exit 0" {
-            std::process::exit(0);
+        let tokens: Vec<&str> = input.split_whitespace().collect();
+        let command: &str = tokens[0];
+        if  command == "exit" {
+            let status: i32 = tokens[1].parse().unwrap();
+            std::process::exit(status);
+        } else if command == "echo" {
+            for token in tokens.iter().skip(1) {
+                print!("{} ", token);
+            }
+            println!();
         }
-        println!("{}: command not found", input.trim());
+        else {
+            println!("{}: command not found", input.trim());
+        }
     }
 }
