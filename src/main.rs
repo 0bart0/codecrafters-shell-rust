@@ -13,6 +13,7 @@ fn main() {
         let tokens: Vec<&str> = input.split_whitespace().collect();
         let command: &str = tokens[0];
         let builtins: Vec<&str> = vec!["echo", "exit", "type"];
+        let path = std::env::var("PATH").expect("cannot get PATH");
         if  command == "exit" {
             let status: i32 = tokens[1].parse().unwrap();
             std::process::exit(status);
@@ -22,7 +23,6 @@ fn main() {
             }
             println!();
         } else if command == "type" {
-            let path = std::env::var("PATH").unwrap();
             let path_exec = find_exec(&path, tokens[1]);
             if builtins.contains(&tokens[1]) {
                 println!("{} is a shell builtin", tokens[1]);
@@ -31,6 +31,12 @@ fn main() {
             } else {
                 println!("{}: not found", tokens[1]);
             }
+        } else if find_exec(&path, command).is_some() {
+            let mut command = std::process::Command::new(command);
+            for token in &tokens[1..] {
+                command.arg(token);
+            }
+            let _ = command.status();
         } else {
             println!("{}: command not found", input.trim());
         }
