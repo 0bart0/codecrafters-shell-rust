@@ -36,6 +36,11 @@ fn main() {
             let cwd = std::env::current_dir().expect("cannot access current working directory");
             println!("{}", cwd.display());
         } else if command == "cd" {
+            if tokens[1] == "~" {
+                let home = std::env::var("HOME").expect("cannot get HOME env variable");
+                let _ = std::env::set_current_dir(home);
+                continue;
+            }
             let res = std::env::set_current_dir(tokens[1]);
             if res.is_err() { println!("cd: {}: No such file or directory", tokens[1]); }
         } else if find_exec(&path, command).is_some() {
