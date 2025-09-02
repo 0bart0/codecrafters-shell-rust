@@ -15,6 +15,7 @@ fn main() {
         let builtins: Vec<&str> = vec!["echo", "exit", "type", "pwd"];
         let path = std::env::var("PATH").expect("cannot get PATH");
         if  command == "exit" {
+            if tokens.len() == 1 { std::process::exit(0); }
             let status: i32 = tokens[1].parse().unwrap();
             std::process::exit(status);
         } else if command == "echo" {
@@ -34,6 +35,9 @@ fn main() {
         } else if command == "pwd" {
             let cwd = std::env::current_dir().expect("cannot access current working directory");
             println!("{}", cwd.display());
+        } else if command == "cd" {
+            let res = std::env::set_current_dir(tokens[1]);
+            if res.is_err() { println!("cd: {}: No such file or directory", tokens[1]); }
         } else if find_exec(&path, command).is_some() {
             let mut command = std::process::Command::new(command);
             for token in &tokens[1..] {
