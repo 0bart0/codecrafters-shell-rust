@@ -1,5 +1,8 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
+use std::path::Path;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
 
 fn main() {
     loop {
@@ -9,7 +12,7 @@ fn main() {
         io::stdin().read_line(&mut input).unwrap();
         let tokens: Vec<&str> = input.split_whitespace().collect();
         let command: &str = tokens[0];
-        let commands: Vec<&str> = vec!["echo", "exit", "type"];
+        let builtins: Vec<&str> = vec!["echo", "exit", "type"];
         if  command == "exit" {
             let status: i32 = tokens[1].parse().unwrap();
             std::process::exit(status);
@@ -19,8 +22,12 @@ fn main() {
             }
             println!();
         } else if command == "type" {
-            if commands.contains(&tokens[1]) {
+            let path = std::env::var("PATH").unwrap();
+            let path_exec = find_exec(&path, tokens[1]);
+            if builtins.contains(&tokens[1]) {
                 println!("{} is a shell builtin", tokens[1]);
+            } else if path_exec.is_some() {
+                println!("{} is {}", tokens[1], path_exec.unwrap().display()); 
             } else {
                 println!("{}: not found", tokens[1]);
             }
@@ -28,4 +35,22 @@ fn main() {
             println!("{}: command not found", input.trim());
         }
     }
+}
+
+
+fn find_exec(path: &str, exec_name: &str) -> Option<std::path::PathBuf>{
+    let path_trimmed = path.trim_start_matches("PATH=").trim_end_matches(":$PATH").trim_matches('"');
+    for dir in path_trimmed.split(':') {
+        let candidate = Path::new(dir).join(exec_name);
+        if candidate.is_file() && is_exec(&candidate) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn is_exec(path: &std::path::PathBuf) -> bool {
+    let meta_data = fs::metadata(path).unwrap();
+    let mode = meta_data.permissions().mode();
+    mode & 0o111 != 0
 }
